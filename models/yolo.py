@@ -91,6 +91,15 @@ class Detect(nn.Module):
 
     def forward(self, x):
         """Processes input through YOLOv5 layers, altering shape for detection: `x(bs, 3, ny, nx, 85)`."""
+        # RDK-X5 导出: 只做 conv + NCHW→NHWC，去掉后处理
+        if self.export and not isinstance(self, Segment):
+            z = []
+            for i in range(self.nl):
+                x[i] = self.m[i](x[i])  # conv: (bs, na*no, ny, nx)
+                x[i] = x[i].permute(0, 2, 3, 1).contiguous()  # NHWC: (bs, ny, nx, na*no)
+                z.append(x[i])
+            return tuple(z)
+
         z = []  # inference output
         for i in range(self.nl):
             x[i] = self.m[i](x[i])  # conv
